@@ -104,9 +104,36 @@ docker compose up -d db
 
 启动后访问 **http://localhost:5173**。本地数据库连接在 `backend/.env` 中配置（默认连 `127.0.0.1:3306` 的容器 MySQL；改成你自己的 MySQL 实例或 SQLite 也可以，见 `backend/.env.example`）。目标库不存在时后端会自动按 utf8mb4 创建（账号需有建库权限）。
 
-### 方式三：桌面客户端（可安装）
+### 方式三：桌面客户端
 
-本仓库已内置 Tauri 2 桌面壳，客户端界面与 `frontend/` Web 前端保持同一套代码。桌面客户端默认连接 **http://127.0.0.1:8000** 的后端；如需连接内网或生产后端，可在构建时设置 `VITE_API_BASE_URL`。
+本仓库已内置 Tauri 2 桌面壳，客户端界面与 `frontend/` Web 前端保持同一套代码。桌面客户端只包含前端壳，业务数据仍由 FastAPI 后端和 MySQL 提供；分发给其他电脑使用时，需要保证客户端能访问对应后端地址。
+
+桌面客户端默认连接：
+
+```text
+http://127.0.0.1:8000
+```
+
+默认值写在 `frontend/src/api.ts`：
+
+```ts
+const DESKTOP_API_BASE_URL = 'http://127.0.0.1:8000'
+```
+
+更推荐在构建时通过 `VITE_API_BASE_URL` 指定后端地址，这样不用改源码。例如后端部署在 `http://192.168.1.10:8000`：
+
+```powershell
+# Windows PowerShell
+cd frontend
+$env:VITE_API_BASE_URL="http://192.168.1.10:8000"
+npm run tauri -- build
+```
+
+```bash
+# Linux / macOS
+cd frontend
+VITE_API_BASE_URL=http://192.168.1.10:8000 npm run tauri -- build
+```
 
 开发运行：
 
@@ -128,7 +155,49 @@ npm install
 npm run tauri -- build
 ```
 
-产物位于 `src-tauri/target/release/bundle/`。Linux 会生成 `.deb` / `.rpm` / `.AppImage`，Windows 会生成安装包，macOS 会生成 `.app` / `.dmg`。客户端只包含前端桌面壳，业务数据仍由 FastAPI 后端和 MySQL 提供；分发给其他电脑使用时，需要保证客户端能访问对应后端地址。
+产物位于 `src-tauri/target/release/bundle/`。本地构建时，Linux 会生成 `.deb` / `.rpm` / `.AppImage`，Windows 可生成安装包并额外制作免安装 zip，macOS 会生成 `.app` / `.dmg`。
+
+#### Windows 免安装版
+
+GitHub Release 中提供的 Windows 包是免安装 zip：
+
+```text
+TaskFlow_1.0.1_x64_portable.zip
+```
+
+用户下载后：
+
+1. 解压 zip
+2. 双击 `TaskFlow.exe`
+3. 登录使用
+
+正式发布的 Windows 客户端使用 GUI 子系统启动，不会弹出控制台黑窗口。若后端不是本机，需要在发布前用 `VITE_API_BASE_URL` 打包为正确的后端地址。
+
+#### GitHub Actions 自动打包发布
+
+仓库已配置 `.github/workflows/release-desktop.yml`。推送版本标签后会自动构建三端并上传到 GitHub Releases：
+
+| 平台 | Release 产物 |
+| --- | --- |
+| Linux | `.deb` / `.rpm` / `.AppImage` |
+| Windows | `TaskFlow_<版本>_x64_portable.zip`（免安装，解压直接运行 `TaskFlow.exe`） |
+| macOS | `.dmg` |
+
+发布新版本示例：
+
+```bash
+git tag -a v1.0.2 -m "TaskFlow 1.0.2"
+git push origin main
+git push origin v1.0.2
+```
+
+如果需要通过 GitHub Actions 手动打包，并指定远程后端地址：
+
+1. 打开 GitHub 仓库的 **Actions** 页面
+2. 选择 **Release Desktop Clients**
+3. 点击 **Run workflow**
+4. 在 `api_base_url` 填入后端地址，例如 `http://192.168.1.10:8000`
+5. 运行完成后，在 **Artifacts** 下载临时产物；正式 Release 仍建议通过 tag 触发
 
 ### 演示账号
 
