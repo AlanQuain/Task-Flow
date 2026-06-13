@@ -710,7 +710,7 @@ export default function LoginPage() {
 
       {/* 页脚 */}
       <p className="absolute inset-x-0 bottom-4 z-10 text-center text-xs text-slate-400/80 dark:text-slate-600">
-        {APP_NAME} · {APP_TAGLINE} — React 18 · FastAPI · MySQL 8
+        {APP_NAME} · {APP_TAGLINE} · 让团队协作更清晰
       </p>
     </div>
   )
