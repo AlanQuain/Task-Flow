@@ -1,0 +1,18 @@
+[package]
+name = "taskflow-client"
+version = "1.0.0"
+description = "TaskFlow desktop client"
+authors = ["TaskFlow"]
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1

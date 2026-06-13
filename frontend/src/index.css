@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+  body {
+    @apply bg-[#f3f5fb] text-slate-800 antialiased transition-colors duration-300 dark:bg-[#070b15] dark:text-slate-100;
+  }
+  ::selection {
+    @apply bg-violet-500/30;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-slate-300/80 dark:bg-slate-700/80;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-400 dark:bg-slate-600;
+  }
+}
+
+@layer components {
+  .gradient-text {
+    @apply bg-gradient-to-r from-violet-500 via-indigo-500 to-sky-500 bg-clip-text text-transparent;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900/70;
+  }
+  .input-field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+  .select-field {
+    @apply cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm text-slate-700 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.7rem center;
+    background-repeat: no-repeat;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:bg-slate-800;
+  }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/70 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200;
+  }
+  /* 隐藏元素自身滚动条（配合屏幕底部的悬浮滚动条使用） */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* 富文本内容样式（编辑器与详情展示共用） */
+  .rich-content img {
+    @apply my-2 max-w-full rounded-lg border border-slate-200 dark:border-slate-700;
+  }
+  .rich-content ul {
+    @apply my-1 list-disc pl-5;
+  }
+  .rich-content ol {
+    @apply my-1 list-decimal pl-5;
+  }
+  .rich-content li {
+    @apply my-0.5;
+  }
+  .rich-content a {
+    @apply text-violet-600 underline dark:text-violet-400;
+  }
+  .rich-content h3 {
+    @apply mb-1 mt-2 text-base font-bold;
+  }
+  .rich-content p {
+    @apply my-1;
+  }
+  .rich-content blockquote {
+    @apply my-1.5 border-l-2 border-violet-400 pl-3 text-slate-500 dark:text-slate-400;
+  }
+  .rich-content code {
+    @apply rounded bg-slate-500/10 px-1 py-0.5 font-mono text-[13px];
+  }
+}

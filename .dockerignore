@@ -1,0 +1,48 @@
+.git
+.gitignore
+.dockerignore
+
+# Local configuration and secrets
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+
+# Dependencies and build output
+node_modules
+frontend/node_modules
+frontend/dist
+backend/.venv
+backend/venv
+.venv
+venv
+dist
+build
+coverage
+
+# Python / test caches
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Runtime data and logs
+*.db
+*.sqlite
+*.sqlite3
+data
+uploads
+logs
+*.log
+
+# Local tooling
+.idea
+.vscode
+.DS_Store
+Thumbs.db

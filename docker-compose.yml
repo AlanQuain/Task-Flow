@@ -1,0 +1,90 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: taskflow-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-taskflow-root}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-taskflow}
+      - MYSQL_USER=${MYSQL_USER:-taskflow}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-taskflow123}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - taskflow-mysql:/var/lib/mysql
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: taskflow-backend
+    environment:
+      - APP_NAME=${APP_NAME:-TaskFlow}
+      # 数据库连接：默认 MySQL（compose 网络内的 db 服务）；也可在 .env 中改回 SQLite
+      - DATABASE_URL=${DATABASE_URL:-mysql+pymysql://taskflow:taskflow123@db:3306/taskflow?charset=utf8mb4}
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-20}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-30}
+      - DB_POOL_RECYCLE=${DB_POOL_RECYCLE:-3600}
+      - TASKFLOW_SECRET=${TASKFLOW_SECRET:-change-me-in-production}
+      - TOKEN_EXPIRE_MINUTES=${TOKEN_EXPIRE_MINUTES:-10080}
+      # 生产化开关
+      - SEED_DEMO_DATA=${SEED_DEMO_DATA:-true}
+      - REQUIRE_APPROVAL=${REQUIRE_APPROVAL:-false}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@taskflow.com}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - UPLOAD_DIR=${UPLOAD_DIR:-/data/uploads}
+      - FRONTEND_BASE_URL=${FRONTEND_BASE_URL:-http://localhost:8080}
+      - MAIL_ENABLED=${MAIL_ENABLED:-false}
+      - MAIL_HOST=${MAIL_HOST:-}
+      - MAIL_PORT=${MAIL_PORT:-465}
+      - MAIL_AUTH=${MAIL_AUTH:-true}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - MAIL_USER=${MAIL_USER:-}
+      - MAIL_PASS=${MAIL_PASS:-}
+      - MAIL_STARTTLS_ENABLE=${MAIL_STARTTLS_ENABLE:-false}
+      - MAIL_SSL_ENABLE=${MAIL_SSL_ENABLE:-true}
+      - MAIL_TIMEOUT=${MAIL_TIMEOUT:-0}
+      - MAIL_CONNECTION_TIMEOUT=${MAIL_CONNECTION_TIMEOUT:-0}
+      - PASSWORD_RESET_EXPIRE_MINUTES=${PASSWORD_RESET_EXPIRE_MINUTES:-30}
+    volumes:
+      - taskflow-data:/data
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VITE_APP_NAME=${APP_NAME:-TaskFlow}
+        - VITE_APP_TAGLINE=${APP_TAGLINE:-部门议题流转看板}
+        - VITE_APP_HERO_TITLE=${APP_HERO_TITLE:-让需求、研发与验收在同一工作流中闭环}
+        - VITE_APP_HERO_SUBTITLE=${APP_HERO_SUBTITLE:-面向部门协作的议题流转、负责人追踪、里程碑进度与消息提醒平台，帮助团队沉淀过程、明确责任、提升交付可视化。}
+    container_name: taskflow-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  taskflow-mysql:
+  taskflow-data:
