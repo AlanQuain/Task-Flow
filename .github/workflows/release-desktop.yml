@@ -96,10 +96,22 @@ jobs:
           New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
           Copy-Item "src-tauri/target/release/taskflow-client.exe" "$portableDir/TaskFlow.exe" -Force
           @"
+          {
+            "api_base_url": "$env:VITE_API_BASE_URL"
+          }
+          "@ | Set-Content "$portableDir/TaskFlow.config.json" -Encoding UTF8
+          @"
           TaskFlow $version Portable
 
-          Run TaskFlow.exe directly. This client connects to the backend API URL baked in at build time.
-          Default backend: $env:VITE_API_BASE_URL
+          Run TaskFlow.exe directly.
+
+          To change the backend API server, edit TaskFlow.config.json in this folder:
+
+          {
+            "api_base_url": "http://your-server:8000"
+          }
+
+          Restart TaskFlow.exe after changing the config file.
           "@ | Set-Content "$portableDir/README.txt" -Encoding UTF8
           Compress-Archive -Path "$portableDir/*" -DestinationPath "src-tauri/target/release/bundle/TaskFlow_${version}_x64_portable.zip" -Force
 

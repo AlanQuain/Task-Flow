@@ -57,6 +57,8 @@ docker compose up -d --build
 
 启动后访问 **http://localhost:8080**（端口由 `.env` 中 `FRONTEND_PORT` 决定），API 文档在 http://localhost:8000/docs。
 
+这套 Docker 部署就是 Web 端的服务器部署方式：服务器会在构建阶段编译前端静态资源，然后用 Nginx 提供 Web 页面；后端由 FastAPI 容器提供 API；MySQL 容器保存数据。对外开放 `FRONTEND_PORT` 给用户访问即可，后端端口可按需只在内网开放。
+
 `.env` 可配置项：
 
 | 变量 | 默认值 | 说明 |
@@ -135,6 +137,38 @@ cd frontend
 VITE_API_BASE_URL=http://192.168.1.10:8000 npm run tauri -- build
 ```
 
+桌面客户端启动时还会读取 `TaskFlow.config.json`。配置文件优先级高于构建时写入的 `VITE_API_BASE_URL`：
+
+1. 当前工作目录下的 `TaskFlow.config.json`
+2. 程序可执行文件同目录下的 `TaskFlow.config.json`
+3. 系统用户配置目录下的 `TaskFlow.config.json`
+4. 构建时的 `VITE_API_BASE_URL`
+5. 默认值 `http://127.0.0.1:8000`
+
+配置文件内容：
+
+```json
+{
+  "api_base_url": "http://127.0.0.1:8000"
+}
+```
+
+如果没有找到配置文件，客户端会自动在用户配置目录创建默认配置。三端默认用户配置目录如下：
+
+| 平台 | 用户配置文件路径 |
+| --- | --- |
+| Windows | `%APPDATA%\TaskFlow\TaskFlow.config.json` |
+| Linux | `~/.config/TaskFlow/TaskFlow.config.json` |
+| macOS | `~/Library/Application Support/TaskFlow/TaskFlow.config.json` |
+
+把 `api_base_url` 改成后端 API 地址后，重启客户端即可生效。地址只填写协议、主机和端口，不要带 `/api`，例如：
+
+```json
+{
+  "api_base_url": "http://192.168.1.10:8000"
+}
+```
+
 开发运行：
 
 ```powershell
@@ -162,16 +196,46 @@ npm run tauri -- build
 GitHub Release 中提供的 Windows 包是免安装 zip：
 
 ```text
-TaskFlow_1.0.1_x64_portable.zip
+TaskFlow_1.0.2_x64_portable.zip
 ```
 
 用户下载后：
 
 1. 解压 zip
-2. 双击 `TaskFlow.exe`
-3. 登录使用
+2. 按需修改同目录的 `TaskFlow.config.json`
+3. 双击 `TaskFlow.exe`
+4. 登录使用
+
+Windows portable zip 会自带 `TaskFlow.config.json`，通常直接改这个文件即可：
+
+```json
+{
+  "api_base_url": "http://127.0.0.1:8000"
+}
+```
+
+把 `api_base_url` 改成你的后端 API 地址即可，例如：
+
+```json
+{
+  "api_base_url": "http://192.168.1.10:8000"
+}
+```
+
+客户端启动时会优先读取 `TaskFlow.exe` 同目录的 `TaskFlow.config.json`；如果文件不存在，会自动创建默认配置。修改配置后需要重新启动客户端才会生效。
 
 正式发布的 Windows 客户端使用 GUI 子系统启动，不会弹出控制台黑窗口。若后端不是本机，需要在发布前用 `VITE_API_BASE_URL` 打包为正确的后端地址。
+
+#### Linux / macOS 客户端配置
+
+Linux 和 macOS 客户端同样支持 `TaskFlow.config.json`。首次启动如果没有找到配置文件，会自动创建到用户配置目录：
+
+```text
+Linux: ~/.config/TaskFlow/TaskFlow.config.json
+macOS: ~/Library/Application Support/TaskFlow/TaskFlow.config.json
+```
+
+也可以把 `TaskFlow.config.json` 放到启动命令的当前目录，或者放到可执行文件同目录。读取优先级见上文“桌面客户端”说明。
 
 #### GitHub Actions 自动打包发布
 

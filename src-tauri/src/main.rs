@@ -1,7 +1,103 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use serde::{Deserialize, Serialize};
+use std::{fs, path::PathBuf};
+
+const DEFAULT_API_BASE_URL: &str = "http://127.0.0.1:8000";
+const CLIENT_CONFIG_FILE: &str = "TaskFlow.config.json";
+
+#[derive(Debug, Serialize, Deserialize)]
+struct ClientConfig {
+    api_base_url: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ClientConfigResponse {
+    api_base_url: String,
+    config_path: String,
+}
+
+fn executable_config_path() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dir = exe
+        .parent()
+        .ok_or_else(|| "Cannot resolve executable directory".to_string())?;
+    Ok(dir.join(CLIENT_CONFIG_FILE))
+}
+
+fn user_config_path() -> Option<PathBuf> {
+    dirs::config_dir().map(|dir| dir.join("TaskFlow").join(CLIENT_CONFIG_FILE))
+}
+
+fn default_client_config() -> ClientConfig {
+    ClientConfig {
+        api_base_url: DEFAULT_API_BASE_URL.to_string(),
+    }
+}
+
+fn write_default_config(path: &PathBuf) {
+    if path.exists() {
+        return;
+    }
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_string_pretty(&default_client_config()) {
+        let _ = fs::write(path, format!("{json}\n"));
+    }
+}
+
+fn read_config_from(path: &PathBuf) -> Option<ClientConfig> {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<ClientConfig>(&text).ok())
+}
+
+fn candidate_config_paths() -> Vec<PathBuf> {
+    let mut paths = Vec::new();
+    if let Ok(current_dir) = std::env::current_dir() {
+        paths.push(current_dir.join(CLIENT_CONFIG_FILE));
+    }
+    if let Ok(exe_path) = executable_config_path() {
+        paths.push(exe_path);
+    }
+    if let Some(user_path) = user_config_path() {
+        paths.push(user_path);
+    }
+    paths
+}
+
+#[tauri::command]
+fn get_client_config() -> Result<ClientConfigResponse, String> {
+    let paths = candidate_config_paths();
+    let fallback_path = paths
+        .last()
+        .cloned()
+        .unwrap_or_else(|| PathBuf::from(CLIENT_CONFIG_FILE));
+
+    let (path, config) = paths
+        .iter()
+        .find_map(|path| read_config_from(path).map(|config| (path.clone(), config)))
+        .unwrap_or_else(|| {
+            write_default_config(&fallback_path);
+            (fallback_path, default_client_config())
+        });
+
+    let api_base_url = config.api_base_url.trim().trim_end_matches('/').to_string();
+
+    Ok(ClientConfigResponse {
+        api_base_url: if api_base_url.is_empty() {
+            DEFAULT_API_BASE_URL.to_string()
+        } else {
+            api_base_url
+        },
+        config_path: path.display().to_string(),
+    })
+}
+
 fn main() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![get_client_config])
         .run(tauri::generate_context!())
         .expect("error while running TaskFlow desktop client");
 }

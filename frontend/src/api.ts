@@ -19,6 +19,7 @@ import type {
 } from './types'
 
 const TOKEN_KEY = 'taskflow_token'
+export const API_BASE_URL_KEY = 'taskflow_api_base_url'
 const DESKTOP_API_BASE_URL = 'http://127.0.0.1:8000'
 
 function isDesktopClient() {
@@ -26,6 +27,8 @@ function isDesktopClient() {
 }
 
 function apiBaseUrl() {
+  const runtime = localStorage.getItem(API_BASE_URL_KEY)?.trim()
+  if (runtime) return runtime.replace(/\/$/, '')
   const configured = import.meta.env.VITE_API_BASE_URL?.trim()
   if (configured) return configured.replace(/\/$/, '')
   return isDesktopClient() ? DESKTOP_API_BASE_URL : ''
