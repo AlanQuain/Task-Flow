@@ -38,6 +38,7 @@ jobs:
             artifact_glob: |
               src-tauri/target/release/bundle/nsis/*.exe
               src-tauri/target/release/bundle/msi/*.msi
+              src-tauri/target/release/bundle/*.zip
           - name: macOS
             os: macos-latest
             bundles: dmg
@@ -88,6 +89,22 @@ jobs:
         run: npm run tauri -- build --bundles ${{ matrix.bundles }}
         working-directory: frontend
 
+      - name: Create Windows portable zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $portableDir = "src-tauri/target/release/portable"
+          New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          Copy-Item "src-tauri/target/release/taskflow-client.exe" "$portableDir/TaskFlow.exe" -Force
+          @"
+          TaskFlow $version Portable
+
+          Run TaskFlow.exe directly. This client connects to the backend API URL baked in at build time.
+          Default backend: $env:VITE_API_BASE_URL
+          "@ | Set-Content "$portableDir/README.txt" -Encoding UTF8
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "src-tauri/target/release/bundle/TaskFlow_${version}_x64_portable.zip" -Force
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -111,7 +128,7 @@ jobs:
       - name: List release files
         run: |
           find release-artifacts -type f -maxdepth 6 -print
-          test -n "$(find release-artifacts -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.exe' -o -name '*.msi' -o -name '*.dmg' \) -print -quit)"
+          test -n "$(find release-artifacts -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.zip' \) -print -quit)"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -121,6 +138,7 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           make_latest: true
+          overwrite_files: true
           files: |
             release-artifacts/**/*.deb
             release-artifacts/**/*.rpm
@@ -128,3 +146,4 @@ jobs:
             release-artifacts/**/*.exe
             release-artifacts/**/*.msi
             release-artifacts/**/*.dmg
+            release-artifacts/**/*.zip
