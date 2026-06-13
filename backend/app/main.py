@@ -32,7 +32,10 @@ app = FastAPI(title=f"{config.APP_NAME} API", version="2.0.0", lifespan=lifespan
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"(http://(localhost|127\.0\.0\.1):\d+|https?://tauri\.localhost|tauri://localhost)",
+    # Desktop clients and LAN deployments may originate from tauri.localhost,
+    # tauri://localhost, or a server IP/domain. Echo any Origin by default so
+    # portable clients can connect to a configured backend without CORS blocks.
+    allow_origin_regex=r".*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

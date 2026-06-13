@@ -20,6 +20,7 @@ async function loadDesktopConfig() {
     const config = await invoke<ClientConfig>('get_client_config')
     if (config.api_base_url) {
       localStorage.setItem(API_BASE_URL_KEY, config.api_base_url)
+      console.info('TaskFlow API base URL loaded', config)
     }
   } catch (error) {
     console.warn('Failed to load desktop client config', error)

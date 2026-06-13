@@ -22,15 +22,25 @@ const TOKEN_KEY = 'taskflow_token'
 export const API_BASE_URL_KEY = 'taskflow_api_base_url'
 const DESKTOP_API_BASE_URL = 'http://127.0.0.1:8000'
 
+function normalizeApiBaseUrl(value: string) {
+  let url = value.trim()
+  if (!url) return ''
+  if (!/^https?:\/\//i.test(url)) {
+    url = `http://${url}`
+  }
+  url = url.replace(/\/+$/, '')
+  return url.replace(/\/api$/i, '')
+}
+
 function isDesktopClient() {
   return window.location.protocol === 'tauri:' || window.location.hostname === 'tauri.localhost'
 }
 
 function apiBaseUrl() {
   const runtime = localStorage.getItem(API_BASE_URL_KEY)?.trim()
-  if (runtime) return runtime.replace(/\/$/, '')
+  if (runtime) return normalizeApiBaseUrl(runtime)
   const configured = import.meta.env.VITE_API_BASE_URL?.trim()
-  if (configured) return configured.replace(/\/$/, '')
+  if (configured) return normalizeApiBaseUrl(configured)
   return isDesktopClient() ? DESKTOP_API_BASE_URL : ''
 }
 

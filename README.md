@@ -161,13 +161,29 @@ VITE_API_BASE_URL=http://192.168.1.10:8000 npm run tauri -- build
 | Linux | `~/.config/TaskFlow/TaskFlow.config.json` |
 | macOS | `~/Library/Application Support/TaskFlow/TaskFlow.config.json` |
 
-把 `api_base_url` 改成后端 API 地址后，重启客户端即可生效。地址只填写协议、主机和端口，不要带 `/api`，例如：
+把 `api_base_url` 改成后端 API 地址后，重启客户端即可生效。地址填写主机和端口即可，不要带 `/api`。如果没有写协议，客户端会自动按 `http://` 处理，例如 `192.168.2.80:8000` 会自动转换为 `http://192.168.2.80:8000`。
 
 ```json
 {
   "api_base_url": "http://192.168.1.10:8000"
 }
 ```
+
+也可以直接写：
+
+```json
+{
+  "api_base_url": "192.168.2.80:8000"
+}
+```
+
+如果客户端连不上远程后端，请先确认服务器的 `8000` 端口能从客户端电脑访问，例如浏览器打开：
+
+```text
+http://192.168.2.80:8000/api/health
+```
+
+如果这个健康检查能打开，但客户端仍提示无法连接，通常是后端版本较旧、没有放行桌面客户端的跨域请求。请更新并重新部署本仓库的后端；当前后端默认会回显允许桌面端和内网 Web 端的 `Origin`，避免 `tauri.localhost` 或局域网 IP 被 CORS 拦截。
 
 开发运行：
 
@@ -219,6 +235,14 @@ Windows portable zip 会自带 `TaskFlow.config.json`，通常直接改这个文
 ```json
 {
   "api_base_url": "http://192.168.1.10:8000"
+}
+```
+
+也支持省略协议：
+
+```json
+{
+  "api_base_url": "192.168.2.80:8000"
 }
 ```
 

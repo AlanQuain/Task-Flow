@@ -53,6 +53,20 @@ fn read_config_from(path: &PathBuf) -> Option<ClientConfig> {
         .and_then(|text| serde_json::from_str::<ClientConfig>(&text).ok())
 }
 
+fn normalize_api_base_url(value: &str) -> String {
+    let mut url = value.trim().trim_end_matches('/').to_string();
+    if url.is_empty() {
+        return DEFAULT_API_BASE_URL.to_string();
+    }
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        url = format!("http://{url}");
+    }
+    if url.to_lowercase().ends_with("/api") {
+        url.truncate(url.len() - 4);
+    }
+    url
+}
+
 fn candidate_config_paths() -> Vec<PathBuf> {
     let mut paths = Vec::new();
     if let Ok(current_dir) = std::env::current_dir() {
@@ -83,14 +97,10 @@ fn get_client_config() -> Result<ClientConfigResponse, String> {
             (fallback_path, default_client_config())
         });
 
-    let api_base_url = config.api_base_url.trim().trim_end_matches('/').to_string();
+    let api_base_url = normalize_api_base_url(&config.api_base_url);
 
     Ok(ClientConfigResponse {
-        api_base_url: if api_base_url.is_empty() {
-            DEFAULT_API_BASE_URL.to_string()
-        } else {
-            api_base_url
-        },
+        api_base_url,
         config_path: path.display().to_string(),
     })
 }
