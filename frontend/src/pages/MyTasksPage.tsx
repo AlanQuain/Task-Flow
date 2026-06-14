@@ -11,7 +11,7 @@ import {
 import { api } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useProjectScope } from '../context/ProjectScopeContext'
-import { useCanComplete } from '../context/RolesContext'
+import { useCanComplete, useRoles } from '../context/RolesContext'
 import { useToast } from '../context/ToastContext'
 import IssueDetail from '../components/IssueDetail'
 import IssueModal from '../components/IssueModal'
@@ -20,6 +20,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import { Avatar, MilestoneChip, PriorityPill, RoleChip } from '../components/ui'
 import { PRIORITY_META, type Issue, type Role } from '../types'
 import { displayName, dueLabel, dueState, isOverdue, timeAgo } from '../utils'
+import { canTransferIssue } from '../utils/issuePermissions'
 
 type Tab = 'assigned' | 'created' | 'participated'
 
@@ -45,6 +46,7 @@ export default function MyTasksPage() {
   const { scopeId } = useProjectScope()
   const { toast } = useToast()
   const canComplete = useCanComplete()
+  const { roles } = useRoles()
   const [tab, setTab] = useState<Tab>('assigned')
   const [lists, setLists] = useState<Record<Tab, Issue[] | null>>({
     assigned: null,
@@ -220,16 +222,18 @@ export default function MyTasksPage() {
 
                 {!closed && (
                   <span className="flex gap-1.5 opacity-0 transition group-hover:opacity-100">
-                    <button
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:border-violet-400 hover:text-violet-500 dark:border-slate-700"
-                      title="流转给下一个环节"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setTransferIssue(issue)
-                      }}
-                    >
-                      <ArrowLeftRight size={14} />
-                    </button>
+                    {canTransferIssue(user, roles, issue) && (
+                      <button
+                        className="rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:border-violet-400 hover:text-violet-500 dark:border-slate-700"
+                        title="流转给下一个环节"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setTransferIssue(issue)
+                        }}
+                      >
+                        <ArrowLeftRight size={14} />
+                      </button>
+                    )}
                     {canComplete && (
                       <button
                         className="rounded-lg border border-slate-200 p-1.5 text-slate-400 transition hover:border-emerald-400 hover:text-emerald-500 dark:border-slate-700"

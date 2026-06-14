@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import { api } from '../api'
+import { useAuth } from '../context/AuthContext'
 import { useRoles } from '../context/RolesContext'
 import { useToast } from '../context/ToastContext'
 import {
@@ -17,6 +18,7 @@ import {
 import { memberOptionLabel, Modal, Spinner, TagChip } from './ui'
 import { DateField, FancySelect, ReqMark } from './Select'
 import RichText from './RichText'
+import { createIssueRoleOptions } from '../utils/issuePermissions'
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high', 'urgent']
 
@@ -40,8 +42,10 @@ export default function IssueModal({
   onSaved,
 }: Props) {
   const { toast } = useToast()
+  const { user } = useAuth()
   const { roles, meta } = useRoles()
   const isEdit = issue !== null
+  const roleOptions = useMemo(() => createIssueRoleOptions(user, roles), [user, roles])
 
   const [title, setTitle] = useState(issue?.title ?? '')
   const [description, setDescription] = useState(issue?.description ?? '')
@@ -70,6 +74,12 @@ export default function IssueModal({
     api.milestones().then(setMilestones).catch(() => {})
     api.projects().then(setProjects).catch(() => {})
   }, [isEdit])
+
+  useEffect(() => {
+    if (isEdit || roleOptions.length === 0 || roleOptions.some((r) => r.key === role)) return
+    setRole(roleOptions[0].key)
+    setAssigneeId(null)
+  }, [isEdit, role, roleOptions])
 
   const milestoneOptions = useMemo(
     () =>
@@ -195,7 +205,7 @@ export default function IssueModal({
               初始队列（由哪个角色先处理）
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {roles.map((r) => {
+              {roleOptions.map((r) => {
                 const m = meta(r.key)
                 const selected = role === r.key
                 return (

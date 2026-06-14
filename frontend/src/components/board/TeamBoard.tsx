@@ -35,6 +35,8 @@ interface Props {
   /** 同列排序落定 */
   onReorder: (issueId: number, index: number, next: RoleMap) => void
   /** 拖到其他角色列 → 请求弹出流转对话框 */
+  canTransferIssue?: (issue: Issue) => boolean
+  canAddIssue?: (role: Role) => boolean
   onRequestTransfer: (issue: Issue, toRole: Role) => void
   onCardClick: (issue: Issue) => void
   onClaim: (issue: Issue) => void
@@ -57,6 +59,8 @@ export default function TeamBoard({
   dragDisabled,
   onToggle,
   onReorder,
+  canTransferIssue,
+  canAddIssue,
   onRequestTransfer,
   onCardClick,
   onClaim,
@@ -122,7 +126,10 @@ export default function TeamBoard({
 
   function handleDragStart(e: DragStartEvent) {
     const role = findRole(e.active.id)
-    if (role) setActive(columns[role]?.find((i) => i.id === e.active.id) ?? null)
+    if (!role) return
+    const issue = columns[role]?.find((i) => i.id === e.active.id) ?? null
+    if (issue && canTransferIssue && !canTransferIssue(issue)) return
+    setActive(issue)
   }
 
   function handleDragEnd(e: DragEndEvent) {
@@ -137,6 +144,7 @@ export default function TeamBoard({
 
     if (toRole !== fromRole) {
       // 跨角色：进入流转流程（由父级弹出对话框确认）
+      if (canTransferIssue && !canTransferIssue(issue)) return
       onRequestTransfer(issue, toRole)
       return
     }
@@ -175,6 +183,7 @@ export default function TeamBoard({
             onToggle={onToggle}
             onCardClick={onCardClick}
             onClaim={onClaim}
+            canAdd={canAddIssue?.(role) ?? true}
             onAdd={onAdd}
           />
         ))}

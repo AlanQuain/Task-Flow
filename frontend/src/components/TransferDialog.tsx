@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 import { api } from '../api'
+import { useAuth } from '../context/AuthContext'
 import { useRoles } from '../context/RolesContext'
 import { useToast } from '../context/ToastContext'
 import type { Issue, Role, UserBrief } from '../types'
 import { memberOptionLabel, Modal, RoleChip, Spinner } from './ui'
+import { createIssueRoleOptions, transferIssueRoleOptions } from '../utils/issuePermissions'
 
 interface Props {
   issue: Issue
@@ -18,6 +20,7 @@ interface Props {
 
 export default function TransferDialog({ issue, presetRole, mode = 'transfer', onClose, onDone }: Props) {
   const { toast } = useToast()
+  const { user } = useAuth()
   const { roles, meta } = useRoles()
   const isReopen = mode === 'reopen'
   const [toRole, setToRole] = useState<Role | null>(presetRole ?? null)
@@ -34,7 +37,24 @@ export default function TransferDialog({ issue, presetRole, mode = 'transfer', o
     () => (toRole ? members.filter((m) => m.role === toRole) : []),
     [members, toRole]
   )
-  const roleOptions = isReopen ? roles : roles.filter((r) => r.key !== issue.current_role)
+  const roleOptions = useMemo(
+    () =>
+      isReopen
+        ? createIssueRoleOptions(user, roles)
+        : transferIssueRoleOptions(user, roles, issue),
+    [isReopen, issue, roles, user]
+  )
+
+  useEffect(() => {
+    if (roleOptions.length === 0) {
+      setToRole(null)
+      setAssigneeId(null)
+      return
+    }
+    if (toRole && roleOptions.some((role) => role.key === toRole)) return
+    setToRole(presetRole && roleOptions.some((role) => role.key === presetRole) ? presetRole : roleOptions[0].key)
+    setAssigneeId(null)
+  }, [presetRole, roleOptions, toRole])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -106,6 +126,11 @@ export default function TransferDialog({ issue, presetRole, mode = 'transfer', o
                 </button>
               )
             })}
+            {roleOptions.length === 0 && (
+              <div className="col-span-3 rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-sm text-slate-400 dark:border-slate-600">
+                当前角色无可用流转目标
+              </div>
+            )}
           </div>
         </div>
 

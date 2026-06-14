@@ -18,6 +18,7 @@ import {
   type Priority,
   type Role,
 } from '../types'
+import { canCreateIssueForRole, canTransferIssue } from '../utils/issuePermissions'
 
 interface Filters {
   search: string
@@ -206,9 +207,24 @@ export default function TeamBoardPage() {
     return map
   }, [filtered, roleKeys])
 
+  const canCreateForRole = useCallback(
+    (role: Role) => canCreateIssueForRole(user, roles, role),
+    [roles, user]
+  )
+
+  const canTransferCurrentIssue = useCallback(
+    (issue: Issue) => canTransferIssue(user, roles, issue),
+    [roles, user]
+  )
+
   /** 同列排序：乐观更新 + 服务端对账 */
   const handleReorder = useCallback(
     async (issueId: number, index: number, next: RoleMap) => {
+      const issue = (issues ?? []).find((item) => item.id === issueId)
+      if (issue && !canTransferCurrentIssue(issue)) {
+        toast('error', '你只能调整当前在自己角色队列中的议题')
+        return
+      }
       const flat: Issue[] = []
       for (const r of roleKeys) (next[r] ?? []).forEach((i, idx) => flat.push({ ...i, position: idx }))
       setIssues(flat)
@@ -221,7 +237,7 @@ export default function TeamBoardPage() {
         load()
       }
     },
-    [load, roleKeys, toast]
+    [canTransferCurrentIssue, issues, load, roleKeys, toast]
   )
 
   const handleClaim = useCallback(
@@ -407,7 +423,15 @@ export default function TeamBoardPage() {
           setExpanded((e) => ({ ...e, [key]: !(e[key] ?? (key !== 'closed')) }))
         }
         onReorder={handleReorder}
-        onRequestTransfer={(issue, toRole) => setPendingTransfer({ issue, toRole })}
+        canTransferIssue={canTransferCurrentIssue}
+        canAddIssue={canCreateForRole}
+        onRequestTransfer={(issue, toRole) => {
+          if (!canTransferCurrentIssue(issue)) {
+            toast('error', '你只能流转当前在自己角色队列中的议题')
+            return
+          }
+          setPendingTransfer({ issue, toRole })
+        }}
         onCardClick={(issue) => setDetailId(issue.id)}
         onClaim={handleClaim}
         onAdd={(role) => setModal({ issue: null, defaultRole: role })}

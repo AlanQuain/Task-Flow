@@ -12,6 +12,7 @@ interface Props {
   isMine: boolean
   freshIds: Set<number>
   dragDisabled?: boolean
+  canAdd?: boolean
   onToggle: (role: Role) => void
   onCardClick: (issue: Issue) => void
   onClaim: (issue: Issue) => void
@@ -25,6 +26,7 @@ export default function RoleColumn({
   isMine,
   freshIds,
   dragDisabled,
+  canAdd = true,
   onToggle,
   onCardClick,
   onClaim,
@@ -103,13 +105,15 @@ export default function RoleColumn({
             {issues.length}
           </span>
           <span className="flex-1" />
-          <button
-            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-violet-500 dark:hover:bg-slate-800"
-            title={`在「${m.name}」队列新建议题`}
-            onClick={() => onAdd(role)}
-          >
-            <Plus size={15} />
-          </button>
+          {canAdd && (
+            <button
+              className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-violet-500 dark:hover:bg-slate-800"
+              title={`在「${m.name}」队列新建议题`}
+              onClick={() => onAdd(role)}
+            >
+              <Plus size={15} />
+            </button>
+          )}
           <button
             className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-violet-500 dark:hover:bg-slate-800"
             title="折叠队列"

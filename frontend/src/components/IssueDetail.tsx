@@ -27,6 +27,7 @@ import {
   type UserBrief,
 } from '../types'
 import { displayName, dueLabel, dueState, formatDate, timeAgo } from '../utils'
+import { canTransferIssue, createIssueRoleOptions } from '../utils/issuePermissions'
 import ConfirmDialog from './ConfirmDialog'
 import TransferDialog from './TransferDialog'
 import { Avatar, MilestoneChip, Modal, PriorityPill, ProjectChip, RoleChip, Spinner, TagChip } from './ui'
@@ -173,6 +174,9 @@ export default function IssueDetail({ issueId, onClose, onChanged, onEdit }: Pro
   useEffect(() => {
     load()
   }, [load])
+
+  const canReopenIssue = createIssueRoleOptions(user, roles).length > 0
+  const canTransferCurrentIssue = detail ? canTransferIssue(user, roles, detail) : false
 
   if (!detail) {
     return (
@@ -330,10 +334,12 @@ export default function IssueDetail({ issueId, onClose, onChanged, onEdit }: Pro
         <div className="mb-5 flex flex-wrap gap-2">
           {!closed && (
             <>
-              <button className="btn-primary px-3.5 py-2" onClick={() => setTransfer('transfer')}>
-                <ArrowLeftRight size={15} />
-                流转
-              </button>
+              {canTransferCurrentIssue && (
+                <button className="btn-primary px-3.5 py-2" onClick={() => setTransfer('transfer')}>
+                  <ArrowLeftRight size={15} />
+                  流转
+                </button>
+              )}
               {isMyQueue && !isAssignee && (
                 <button
                   className="btn-ghost px-3.5 py-2"
@@ -363,7 +369,7 @@ export default function IssueDetail({ issueId, onClose, onChanged, onEdit }: Pro
               </button>
             </>
           )}
-          {closed && (
+          {closed && canReopenIssue && (
             <button className="btn-primary px-3.5 py-2" onClick={() => setTransfer('reopen')}>
               <RotateCcw size={15} />
               重新打开

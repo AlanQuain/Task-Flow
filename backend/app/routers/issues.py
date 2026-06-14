@@ -40,6 +40,42 @@ def _get_role(db: Session, key: str) -> models.Role:
     return role
 
 
+def _user_role(db: Session, user: models.User) -> models.Role | None:
+    return db.query(models.Role).filter(models.Role.key == user.role).first()
+
+
+def _is_product(user: models.User) -> bool:
+    return user.role == "product"
+
+
+def _is_acceptance_role(db: Session, user: models.User) -> bool:
+    role = _user_role(db, user)
+    return bool(role and role.can_complete)
+
+
+def _can_create_for_role(db: Session, user: models.User, role_key: str) -> bool:
+    if user.is_admin or _is_product(user):
+        return True
+    if _is_acceptance_role(db, user):
+        return role_key != "product"
+    return role_key == user.role
+
+
+def _ensure_can_create_for_role(db: Session, user: models.User, role_key: str) -> None:
+    if _can_create_for_role(db, user, role_key):
+        return
+    if _is_acceptance_role(db, user):
+        raise HTTPException(status_code=403, detail="测试角色不能直接创建产品队列议题")
+    raise HTTPException(status_code=403, detail="你只能创建自己角色队列的议题")
+
+
+def _ensure_can_transfer_issue(db: Session, user: models.User, issue: models.Issue) -> None:
+    if user.is_admin or _is_product(user) or _is_acceptance_role(db, user):
+        return
+    if issue.current_role != user.role:
+        raise HTTPException(status_code=403, detail="你只能流转当前在自己角色队列中的议题")
+
+
 def _role_name(db: Session, key: str | None) -> str:
     if not key:
         return "未知角色"
@@ -322,6 +358,7 @@ def create_issue(
     db: Session = Depends(get_db),
 ):
     role = _get_role(db, payload.role)
+    _ensure_can_create_for_role(db, user, role.key)
     assignee = _validate_assignee(db, payload.assignee_id, role.key)
     milestone = _validate_milestone(db, payload.milestone_id)
     project = _validate_project(db, payload.project_id)
@@ -414,6 +451,7 @@ def transfer_issue(
     issue = _get_issue(db, issue_id)
     if issue.status != "open":
         raise HTTPException(status_code=400, detail="议题已完结，请先重新打开")
+    _ensure_can_transfer_issue(db, user, issue)
 
     to_role = _get_role(db, payload.role)
     from_role = issue.current_role
@@ -530,6 +568,7 @@ def reopen_issue(
         raise HTTPException(status_code=400, detail="议题尚未完结，无需重新打开")
 
     to_role = _get_role(db, payload.role)
+    _ensure_can_create_for_role(db, user, to_role.key)
     assignee = _validate_assignee(db, payload.assignee_id, to_role.key)
     prev_assignee_id = issue.assignee_id
     issue.status = "open"
@@ -605,6 +644,7 @@ def move_issue(
     issue = _get_issue(db, issue_id)
     if issue.status != "open":
         raise HTTPException(status_code=400, detail="已完结议题不支持排序")
+    _ensure_can_transfer_issue(db, user, issue)
 
     rows = (
         db.query(models.Issue)
