@@ -13,6 +13,33 @@ function isDesktopClient() {
   return window.location.protocol === 'tauri:' || window.location.hostname === 'tauri.localhost'
 }
 
+function isEditableElement(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  const editable = target.closest('input, textarea, [contenteditable="true"]')
+  if (!(editable instanceof HTMLElement)) return false
+  if (editable instanceof HTMLInputElement) {
+    const readonlyTypes = ['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']
+    return !editable.disabled && !editable.readOnly && !readonlyTypes.includes(editable.type)
+  }
+  if (editable instanceof HTMLTextAreaElement) {
+    return !editable.disabled && !editable.readOnly
+  }
+  return editable.isContentEditable
+}
+
+function installDesktopContextMenuGuard() {
+  if (!isDesktopClient()) return
+  window.addEventListener(
+    'contextmenu',
+    (event) => {
+      if (!isEditableElement(event.target)) {
+        event.preventDefault()
+      }
+    },
+    { capture: true }
+  )
+}
+
 async function loadDesktopConfig() {
   if (!isDesktopClient()) return
   try {
@@ -28,6 +55,7 @@ async function loadDesktopConfig() {
 }
 
 async function bootstrap() {
+  installDesktopContextMenuGuard()
   await loadDesktopConfig()
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
