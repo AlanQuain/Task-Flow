@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   Crown,
@@ -9,6 +9,7 @@ import {
   KanbanSquare,
   ListChecks,
   LogOut,
+  Menu,
   Moon,
   Settings,
   Settings2,
@@ -52,6 +53,8 @@ function NavItem({ to, icon, label }: { to: string; icon: React.ReactNode; label
 
 export default function Layout() {
   const { user, logout } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const { meta } = useRoles()
   const { projects, scopeId, setScopeId } = useProjectScope()
   const { theme, toggle } = useTheme()
@@ -62,6 +65,20 @@ export default function Layout() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const roleMeta = user ? meta(user.role) : null
   const canPlan = !!user && (user.is_admin || user.role === 'product')
+
+  const navItems = [
+    { to: '/', icon: <KanbanSquare size={17} />, label: '团队看板', adminOnly: false },
+    { to: '/my', icon: <ListChecks size={17} />, label: '我的任务', adminOnly: false },
+    { to: '/gantt', icon: <GanttChart size={17} />, label: '甘特图', adminOnly: true },
+    { to: '/dashboard', icon: <BarChart3 size={17} />, label: '数据面板', adminOnly: true },
+    { to: '/admin', icon: <Crown size={17} />, label: '管理看板', adminOnly: true },
+  ].filter((item) => !item.adminOnly || user?.is_admin)
+  const currentNav = navItems.find((item) => item.to === location.pathname) ?? navItems[0]
+  const navMenuItems: MenuItem[] = navItems.map((item) => ({
+    label: item.label,
+    icon: item.icon,
+    onClick: () => navigate(item.to),
+  }))
 
   // 管理类入口收纳进单个下拉，避免顶栏拥挤
   const manageItems: MenuItem[] = []
@@ -105,27 +122,34 @@ export default function Layout() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl dark:border-slate-800/70 dark:bg-[#070b15]/70">
         <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-3 px-4 sm:gap-5 sm:px-6">
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-sky-500 shadow-glow">
               <Zap size={18} className="text-white" fill="currentColor" />
             </div>
-            <span className="text-lg font-bold tracking-tight">
+            <span className="hidden text-lg font-bold tracking-tight md:inline">
               <span className="gradient-text">{APP_NAME}</span>
             </span>
           </div>
 
-          <nav className="ml-2 flex items-center gap-1.5">
-            <NavItem to="/" icon={<KanbanSquare size={17} />} label="团队看板" />
-            <NavItem to="/my" icon={<ListChecks size={17} />} label="我的任务" />
-            {/* 高层视图：仅超级管理员可见 */}
-            {user?.is_admin && (
-              <>
-                <NavItem to="/gantt" icon={<GanttChart size={17} />} label="甘特图" />
-                <NavItem to="/dashboard" icon={<BarChart3 size={17} />} label="数据面板" />
-                <NavItem to="/admin" icon={<Crown size={17} />} label="管理看板" />
-              </>
-            )}
+          <nav className="ml-2 hidden items-center gap-1.5 xl:flex">
+            {navItems.map((item) => (
+              <NavItem key={item.to} to={item.to} icon={item.icon} label={item.label} />
+            ))}
           </nav>
+
+          <div className="ml-1 xl:hidden">
+            <IconMenu
+              title="导航"
+              align="left"
+              trigger={
+                <>
+                  <Menu size={15} className="text-violet-500" />
+                  <span className="hidden sm:inline">{currentNav?.label ?? '导航'}</span>
+                </>
+              }
+              items={navMenuItems}
+            />
+          </div>
 
           <div className="flex-1" />
 
