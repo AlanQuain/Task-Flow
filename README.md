@@ -212,7 +212,7 @@ npm run tauri -- build
 GitHub Release 中提供的 Windows 包是免安装 zip：
 
 ```text
-TaskFlow_1.0.2_x64_portable.zip
+TaskFlow_1.1.0_x64_portable.zip
 ```
 
 用户下载后：
@@ -274,9 +274,9 @@ macOS: ~/Library/Application Support/TaskFlow/TaskFlow.config.json
 发布新版本示例：
 
 ```bash
-git tag -a v1.0.2 -m "TaskFlow 1.0.2"
+git tag -a v1.1.0 -m "TaskFlow 1.1.0"
 git push origin main
-git push origin v1.0.2
+git push origin v1.1.0
 ```
 
 如果需要通过 GitHub Actions 手动打包，并指定远程后端地址：
