@@ -27,26 +27,32 @@ jobs:
         include:
           - name: Linux
             os: ubuntu-22.04
+            platform: linux
             arch: x64
             bundles: deb,rpm,appimage
           - name: Linux ARM64
             os: ubuntu-22.04-arm
+            platform: linux
             arch: arm64
             bundles: deb,rpm,appimage
           - name: Windows Portable
             os: windows-latest
+            platform: windows
             arch: x64
             bundles: nsis
           - name: Windows ARM64 Portable
             os: windows-11-arm
+            platform: windows
             arch: arm64
             bundles: nsis
           - name: macOS Intel
             os: macos-15-intel
+            platform: macos
             arch: x64
             bundles: dmg
           - name: macOS Apple Silicon
             os: macos-14
+            platform: macos
             arch: arm64
             bundles: dmg
 
@@ -122,7 +128,7 @@ jobs:
 
           Restart TaskFlow.exe after changing the config file.
           "@ | Set-Content "$portableDir/README.txt" -Encoding UTF8
-          Compress-Archive -Path "$portableDir/*" -DestinationPath "$releaseDir/TaskFlow_${version}_${{ matrix.arch }}_portable.zip" -Force
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "$releaseDir/TaskFlow_${version}_${{ matrix.platform }}_${{ matrix.arch }}_portable.zip" -Force
 
       - name: Normalize Unix release artifacts
         if: runner.os != 'Windows'
@@ -135,8 +141,14 @@ jobs:
           while IFS= read -r -d '' file; do
             base="$(basename "$file")"
             ext="${base##*.}"
-            name="${base%.*}"
-            cp "$file" "release-upload/${name}_${{ matrix.arch }}.${ext}"
+            case "$ext" in
+              deb) suffix="installer_deb" ;;
+              rpm) suffix="installer_rpm" ;;
+              AppImage) suffix="portable_AppImage" ;;
+              dmg) suffix="installer_dmg" ;;
+              *) suffix="$ext" ;;
+            esac
+            cp "$file" "release-upload/TaskFlow_${version}_${{ matrix.platform }}_${{ matrix.arch }}_${suffix}.${ext}"
             count=$((count + 1))
           done < <(find src-tauri/target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' \) -print0)
           if [ "$count" -eq 0 ]; then
