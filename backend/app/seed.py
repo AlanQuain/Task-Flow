@@ -8,7 +8,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from . import config, models
-from .auth import hash_password
+from .auth import hash_password, verify_password
 
 DEMO_PASSWORD = "demo123"
 
@@ -322,6 +322,10 @@ def ensure_base_data(db: Session) -> None:
         admin.role = admin.role or "product"
         admin.is_admin = True
         admin.status = "active"
+        if not config.SEED_DEMO_DATA and not verify_password(
+            config.INITIAL_ADMIN_PASSWORD, admin.password_hash
+        ):
+            admin.password_hash = hash_password(config.INITIAL_ADMIN_PASSWORD)
     db.commit()
 
 
