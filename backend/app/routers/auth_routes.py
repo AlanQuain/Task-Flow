@@ -3,6 +3,7 @@ import hashlib
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from .. import config, models, schemas
@@ -95,18 +96,33 @@ def register(payload: schemas.UserCreate, db: Session = Depends(get_db)):
 @router.post("/login", response_model=schemas.TokenOut)
 def login(payload: schemas.UserLogin, db: Session = Depends(get_db)):
     account = payload.account.strip()
+    account_lower = account.lower()
     user = (
         db.query(models.User)
         .filter(
-            (models.User.email == account.lower()) | (models.User.username == account)
+            or_(
+                func.lower(models.User.email) == account_lower,
+                func.lower(models.User.username) == account_lower,
+            )
         )
         .first()
     )
+    if user is None and config.SEED_DEMO_DATA and account_lower == "admin@taskflow.com":
+        user = (
+            db.query(models.User)
+            .filter(
+                or_(
+                    func.lower(models.User.email) == config.INITIAL_ADMIN_EMAIL.lower(),
+                    func.lower(models.User.username) == config.INITIAL_ADMIN_USERNAME.lower(),
+                )
+            )
+            .first()
+        )
     demo_admin_login = (
         config.SEED_DEMO_DATA
         and user is not None
         and user.is_admin
-        and user.email == config.INITIAL_ADMIN_EMAIL
+        and user.email.lower() == config.INITIAL_ADMIN_EMAIL.lower()
         and payload.password == "admin123"
     )
     if user is None or not (verify_password(payload.password, user.password_hash) or demo_admin_login):

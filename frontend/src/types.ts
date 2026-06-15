@@ -456,7 +456,7 @@ export const PRIORITY_META: Record<
   },
 }
 
-/** 演示账号（与后端种子一致；颜色类名写死供登录页未拉取角色时使用） */
+/** 演示账号（account 字段沿用 email 命名；管理员使用用户名登录以兼容自定义 ADMIN_EMAIL） */
 export const DEMO_ACCOUNTS: {
   label: string
   name: string
@@ -471,5 +471,5 @@ export const DEMO_ACCOUNTS: {
   { label: '后端', name: '王小宇', email: 'backend@taskflow.com', password: 'demo123', avatar: 'from-emerald-500 to-teal-400' },
   { label: '算法', name: '李小琪', email: 'algorithm@taskflow.com', password: 'demo123', avatar: 'from-indigo-500 to-violet-400' },
   { label: '测试', name: '赵小敏', email: 'test@taskflow.com', password: 'demo123', avatar: 'from-rose-500 to-pink-400' },
-  { label: '管理员', name: '超级管理员', email: 'admin@taskflow.com', password: 'admin123', avatar: 'from-violet-600 to-indigo-500', admin: true },
+  { label: '管理员', name: '超级管理员', email: 'admin', password: 'admin123', avatar: 'from-violet-600 to-indigo-500', admin: true },
 ]
