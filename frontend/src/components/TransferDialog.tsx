@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { ArrowRight, X } from 'lucide-react'
+import { ArrowRight, UserRound, X } from 'lucide-react'
 import { api } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useRoles } from '../context/RolesContext'
@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext'
 import type { Issue, Role, UserBrief } from '../types'
 import { memberOptionLabel, Modal, RoleChip, Spinner } from './ui'
 import { createIssueRoleOptions, transferIssueRoleOptions } from '../utils/issuePermissions'
+import { FancySelect } from './Select'
 
 interface Props {
   issue: Issue
@@ -138,19 +139,30 @@ export default function TransferDialog({ issue, presetRole, mode = 'transfer', o
           <label className="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-slate-400">
             指派负责人（可留空，由对方认领）
           </label>
-          <select
-            className="select-field w-full"
-            value={assigneeId ?? ''}
-            onChange={(e) => setAssigneeId(e.target.value ? Number(e.target.value) : null)}
+          <FancySelect
+            value={assigneeId === null ? '' : String(assigneeId)}
+            onChange={(v) => setAssigneeId(v === '' ? null : Number(v))}
+            className="w-full"
+            minWidth={240}
             disabled={!toRole}
-          >
-            <option value="">待认领</option>
-            {roleMembers.map((m) => (
-              <option key={m.id} value={m.id}>
-                {memberOptionLabel(m)}
-              </option>
-            ))}
-          </select>
+            options={[
+              {
+                value: '',
+                label: '待认领',
+                icon: <UserRound size={14} className="text-slate-400" />,
+                hint: '不指定',
+              },
+              ...roleMembers.map((m) => ({
+                value: String(m.id),
+                label: memberOptionLabel(m),
+                icon: (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-violet-500 to-sky-500 text-[10px] font-bold text-white">
+                    {memberOptionLabel(m).slice(0, 1)}
+                  </span>
+                ),
+              })),
+            ]}
+          />
         </div>
 
         <div>

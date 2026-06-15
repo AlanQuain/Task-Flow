@@ -27,6 +27,7 @@ export function FancySelect({
   className = '',
   minWidth = 150,
   align = 'left',
+  disabled = false,
 }: {
   value: string
   onChange: (v: string) => void
@@ -35,6 +36,7 @@ export function FancySelect({
   className?: string
   minWidth?: number
   align?: 'left' | 'right'
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -83,8 +85,11 @@ export function FancySelect({
       <button
         ref={btnRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={`group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none transition hover:border-violet-400/60 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-violet-500/50 ${
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setOpen((o) => !o)
+        }}
+        className={`group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none transition hover:border-violet-400/60 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-violet-500/50 ${
           open ? 'border-violet-500 ring-2 ring-violet-500/30' : ''
         } ${className}`}
         style={{ minWidth }}
