@@ -27,21 +27,28 @@ jobs:
         include:
           - name: Linux
             os: ubuntu-22.04
+            arch: x64
             bundles: deb,rpm,appimage
-            artifact_glob: |
-              src-tauri/target/release/bundle/deb/*.deb
-              src-tauri/target/release/bundle/rpm/*.rpm
-              src-tauri/target/release/bundle/appimage/*.AppImage
+          - name: Linux ARM64
+            os: ubuntu-22.04-arm
+            arch: arm64
+            bundles: deb,rpm,appimage
           - name: Windows Portable
             os: windows-latest
+            arch: x64
             bundles: nsis
-            artifact_glob: |
-              src-tauri/target/release/bundle/*.zip
-          - name: macOS
-            os: macos-latest
+          - name: Windows ARM64 Portable
+            os: windows-11-arm
+            arch: arm64
+            bundles: nsis
+          - name: macOS Intel
+            os: macos-15-intel
+            arch: x64
             bundles: dmg
-            artifact_glob: |
-              src-tauri/target/release/bundle/dmg/*.dmg
+          - name: macOS Apple Silicon
+            os: macos-14
+            arch: arm64
+            bundles: dmg
 
     steps:
       - name: Checkout
@@ -93,7 +100,9 @@ jobs:
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
           $portableDir = "src-tauri/target/release/portable"
+          $releaseDir = "release-upload"
           New-Item -ItemType Directory -Force -Path $portableDir | Out-Null
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           Copy-Item "src-tauri/target/release/taskflow-client.exe" "$portableDir/TaskFlow.exe" -Force
           @"
           {
@@ -113,13 +122,33 @@ jobs:
 
           Restart TaskFlow.exe after changing the config file.
           "@ | Set-Content "$portableDir/README.txt" -Encoding UTF8
-          Compress-Archive -Path "$portableDir/*" -DestinationPath "src-tauri/target/release/bundle/TaskFlow_${version}_x64_portable.zip" -Force
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "$releaseDir/TaskFlow_${version}_${{ matrix.arch }}_portable.zip" -Force
+
+      - name: Normalize Unix release artifacts
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          mkdir -p release-upload
+          count=0
+          while IFS= read -r -d '' file; do
+            base="$(basename "$file")"
+            ext="${base##*.}"
+            name="${base%.*}"
+            cp "$file" "release-upload/${name}_${{ matrix.arch }}.${ext}"
+            count=$((count + 1))
+          done < <(find src-tauri/target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' \) -print0)
+          if [ "$count" -eq 0 ]; then
+            echo "No release artifacts were found for ${{ matrix.name }} $version" >&2
+            exit 1
+          fi
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: taskflow-${{ matrix.name }}
-          path: ${{ matrix.artifact_glob }}
+          path: release-upload/*
           if-no-files-found: error
 
   release:
