@@ -1,6 +1,6 @@
 [package]
 name = "taskflow-client"
-version = "1.1.7"
+version = "1.1.8"
 description = "TaskFlow desktop client"
 authors = ["TaskFlow"]
 edition = "2021"
