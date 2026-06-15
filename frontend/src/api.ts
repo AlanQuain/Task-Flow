@@ -20,6 +20,7 @@ import type {
 } from './types'
 
 const TOKEN_KEY = 'taskflow_token'
+const RENEWED_TOKEN_HEADER = 'X-TaskFlow-Token'
 export const API_BASE_URL_KEY = 'taskflow_api_base_url'
 const DESKTOP_API_BASE_URL = 'http://127.0.0.1:8000'
 
@@ -69,6 +70,11 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
 }
 
+function applyRenewedToken(res: Response) {
+  const token = res.headers.get(RENEWED_TOKEN_HEADER)
+  if (token) setToken(token)
+}
+
 function extractDetail(body: unknown): string {
   if (body && typeof body === 'object' && 'detail' in body) {
     const detail = (body as { detail: unknown }).detail
@@ -103,6 +109,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     window.dispatchEvent(new CustomEvent('taskflow:auth-expired'))
     throw new Error('登录已失效，请重新登录')
   }
+  applyRenewedToken(res)
   if (res.status === 204) return undefined as T
 
   const body = await res.json().catch(() => null)
@@ -136,6 +143,7 @@ export const api = {
     const token = getToken()
     if (token) headers.Authorization = `Bearer ${token}`
     const res = await fetch(apiUrl('/api/uploads'), { method: 'POST', headers, body: form })
+    applyRenewedToken(res)
     const body = await res.json().catch(() => null)
     if (!res.ok) throw new Error(extractDetail(body))
     return { url: normalizeServerUrl((body as { url: string }).url) }

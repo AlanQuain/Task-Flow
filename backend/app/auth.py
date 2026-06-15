@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -36,6 +36,7 @@ def create_access_token(user_id: int) -> str:
 
 
 def get_current_user(
+    response: Response,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> models.User:
@@ -56,4 +57,5 @@ def get_current_user(
         raise unauthorized
     if user.status != "active":
         raise unauthorized
+    response.headers["X-TaskFlow-Token"] = create_access_token(user.id)
     return user

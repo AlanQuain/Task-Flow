@@ -23,6 +23,14 @@ import { DEMO_ACCOUNTS, type Role } from '../types'
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset'
 
+const REMEMBER_LOGIN_KEY = 'taskflow_remember_login'
+
+type RememberedLogin = {
+  enabled: boolean
+  account: string
+  password: string
+}
+
 const FEATURES = [
   { icon: <KanbanSquare size={16} />, title: '角色看板', desc: '六大角色队列，专注各自环节' },
   { icon: <ArrowLeftRight size={16} />, title: '议题流转', desc: '交接留痕，全程可追溯' },
@@ -224,6 +232,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [rememberLogin, setRememberLogin] = useState(false)
   const [role, setRole] = useState<Role>('')
   const [resetToken, setResetToken] = useState('')
   const [error, setError] = useState('')
@@ -242,6 +251,20 @@ export default function LoginPage() {
 
   useEffect(() => {
     api.publicConfig().then(setCfg).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(REMEMBER_LOGIN_KEY)
+      if (!saved) return
+      const data = JSON.parse(saved) as Partial<RememberedLogin>
+      if (!data.enabled) return
+      setRememberLogin(true)
+      setAccount(typeof data.account === 'string' ? data.account : '')
+      setPassword(typeof data.password === 'string' ? data.password : '')
+    } catch {
+      localStorage.removeItem(REMEMBER_LOGIN_KEY)
+    }
   }, [])
 
   useEffect(() => {
@@ -264,6 +287,14 @@ export default function LoginPage() {
     try {
       if (mode === 'login') {
         await login(account.trim(), password)
+        if (rememberLogin) {
+          localStorage.setItem(
+            REMEMBER_LOGIN_KEY,
+            JSON.stringify({ enabled: true, account: account.trim(), password })
+          )
+        } else {
+          localStorage.removeItem(REMEMBER_LOGIN_KEY)
+        }
       } else if (mode === 'register') {
         const res = await register(username.trim(), email.trim(), password, role)
         if (res.pending) {
@@ -577,20 +608,9 @@ export default function LoginPage() {
 
                     {(mode === 'login' || mode === 'register' || mode === 'reset') && (
                       <div>
-                        <div className="mb-1.5 flex items-center justify-between gap-2">
-                          <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
-                            {mode === 'reset' ? '新密码' : '密码'}
-                          </label>
-                          {mode === 'login' && (
-                            <button
-                              type="button"
-                              className="text-xs font-semibold text-violet-500 transition hover:text-violet-600"
-                              onClick={() => switchMode('forgot')}
-                            >
-                              忘记密码？
-                            </button>
-                          )}
-                        </div>
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          {mode === 'reset' ? '新密码' : '密码'}
+                        </label>
                         <div className="relative">
                           <KeyRound
                             size={15}
@@ -606,6 +626,29 @@ export default function LoginPage() {
                             minLength={6}
                           />
                         </div>
+                        {mode === 'login' && (
+                          <div className="mt-2 flex items-center justify-between gap-3">
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              <input
+                                type="checkbox"
+                                checked={rememberLogin}
+                                onChange={(e) => {
+                                  setRememberLogin(e.target.checked)
+                                  if (!e.target.checked) localStorage.removeItem(REMEMBER_LOGIN_KEY)
+                                }}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500 dark:border-slate-600"
+                              />
+                              记住账号和密码
+                            </label>
+                            <button
+                              type="button"
+                              className="shrink-0 text-xs font-semibold text-violet-500 transition hover:text-violet-600"
+                              onClick={() => switchMode('forgot')}
+                            >
+                              忘记密码？
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
