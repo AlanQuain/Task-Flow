@@ -108,6 +108,9 @@ fn get_client_config() -> Result<ClientConfigResponse, String> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
         .invoke_handler(tauri::generate_handler![get_client_config])
         .setup(|app| {
             #[cfg(desktop)]
