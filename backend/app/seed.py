@@ -4,6 +4,7 @@
 """
 from datetime import datetime, timedelta
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from . import config, models
@@ -293,7 +294,12 @@ def ensure_base_data(db: Session) -> None:
     # 初始超级管理员（来自环境变量），保证系统首启即有人可管理
     admin = (
         db.query(models.User)
-        .filter(models.User.email == config.INITIAL_ADMIN_EMAIL)
+        .filter(
+            or_(
+                models.User.email == config.INITIAL_ADMIN_EMAIL,
+                models.User.username == config.INITIAL_ADMIN_USERNAME,
+            )
+        )
         .first()
     )
     if admin is None:
@@ -309,6 +315,13 @@ def ensure_base_data(db: Session) -> None:
                 created_at=datetime.now() - timedelta(days=20),
             )
         )
+    else:
+        admin.username = config.INITIAL_ADMIN_USERNAME
+        admin.email = config.INITIAL_ADMIN_EMAIL
+        admin.display_name = admin.display_name or "超级管理员"
+        admin.role = admin.role or "product"
+        admin.is_admin = True
+        admin.status = "active"
     db.commit()
 
 
