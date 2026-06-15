@@ -342,6 +342,14 @@ class AdminUserOut(BaseModel):
     created_at: datetime
 
 
+class AdminUsersPage(BaseModel):
+    items: list[AdminUserOut]
+    total: int
+    page: int
+    page_size: int
+    pending_count: int
+
+
 class RegisterOut(BaseModel):
     pending: bool
     message: str

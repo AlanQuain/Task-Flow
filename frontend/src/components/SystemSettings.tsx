@@ -1,5 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Check, KeyRound, Pencil, Plus, ShieldCheck, Trash2, UserCheck, UserX, Users, X } from 'lucide-react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FilterX,
+  KeyRound,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users,
+  X,
+} from 'lucide-react'
 import { api } from '../api'
 import { useAuth } from '../context/AuthContext'
 import { useRoles } from '../context/RolesContext'
@@ -36,24 +51,55 @@ const emptyUserForm: UserFormState = {
   password: '',
 }
 
+const USER_PAGE_SIZE = 20
+
 export default function SystemSettings({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
   const { roles } = useRoles()
   const { toast } = useToast()
   const [requireApproval, setRequireApproval] = useState(false)
   const [users, setUsers] = useState<AdminUser[]>([])
+  const [userTotal, setUserTotal] = useState(0)
+  const [pendingCount, setPendingCount] = useState(0)
+  const [userPage, setUserPage] = useState(1)
+  const [userSearch, setUserSearch] = useState('')
+  const [searchDraft, setSearchDraft] = useState('')
+  const [statusFilter, setStatusFilter] = useState<UserFormState['status'] | ''>('')
   const [loading, setLoading] = useState(true)
+  const [usersLoading, setUsersLoading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [deleting, setDeleting] = useState<AdminUser | null>(null)
   const [userForm, setUserForm] = useState<UserFormState | null>(null)
   const [resetting, setResetting] = useState<AdminUser | null>(null)
   const [resetPwd, setResetPwd] = useState('')
 
-  async function loadAll() {
+  const loadUsers = useCallback(
+    async (page = userPage) => {
+      setUsersLoading(true)
+      try {
+        const res = await api.adminUsers({
+          page,
+          page_size: USER_PAGE_SIZE,
+          search: userSearch,
+          status: statusFilter,
+        })
+        setUsers(res.items)
+        setUserTotal(res.total)
+        setUserPage(res.page)
+        setPendingCount(res.pending_count)
+      } catch (err) {
+        toast('error', err instanceof Error ? err.message : '加载成员失败')
+      } finally {
+        setUsersLoading(false)
+      }
+    },
+    [statusFilter, toast, userPage, userSearch]
+  )
+
+  async function loadSettings() {
     try {
-      const [s, us] = await Promise.all([api.adminSettings(), api.adminUsers()])
+      const s = await api.adminSettings()
       setRequireApproval(s.require_approval)
-      setUsers(us)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : '加载失败')
     } finally {
@@ -62,9 +108,13 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
   }
 
   useEffect(() => {
-    loadAll()
+    loadSettings()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    loadUsers(userPage).finally(() => setLoading(false))
+  }, [loadUsers, userPage])
 
   async function toggleApproval(v: boolean) {
     setBusy(true)
@@ -83,7 +133,8 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
     setBusy(true)
     try {
       await fn()
-      await loadAll()
+      const nextPage = users.length === 1 && userPage > 1 ? userPage - 1 : userPage
+      await loadUsers(nextPage)
       toast('success', ok)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : '操作失败')
@@ -137,7 +188,8 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
         toast('success', '成员已创建')
       }
       setUserForm(null)
-      await loadAll()
+      await loadUsers(userForm.id ? userPage : 1)
+      if (!userForm.id) setUserPage(1)
     } catch (err) {
       toast('error', err instanceof Error ? err.message : '保存失败')
     } finally {
@@ -161,7 +213,22 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
     }
   }
 
-  const pending = users.filter((u) => u.status === 'pending')
+  const totalPages = Math.max(1, Math.ceil(userTotal / USER_PAGE_SIZE))
+  const pageStart = userTotal === 0 ? 0 : (userPage - 1) * USER_PAGE_SIZE + 1
+  const pageEnd = Math.min(userTotal, userPage * USER_PAGE_SIZE)
+
+  function applyUserSearch(e?: FormEvent) {
+    e?.preventDefault()
+    setUserSearch(searchDraft.trim())
+    setUserPage(1)
+  }
+
+  function clearUserFilters() {
+    setSearchDraft('')
+    setUserSearch('')
+    setStatusFilter('')
+    setUserPage(1)
+  }
 
   return (
     <>
@@ -210,9 +277,9 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
           <div className="mr-auto flex items-center gap-1.5 text-sm font-bold">
             <Users size={15} className="text-violet-500" />
             成员管理
-            {pending.length > 0 && (
+            {pendingCount > 0 && (
               <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-400">
-                {pending.length} 待审批
+                {pendingCount} 待审批
               </span>
             )}
           </div>
@@ -222,14 +289,53 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
+        <form onSubmit={applyUserSearch} className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <Search
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              className="input-field py-2 pl-9"
+              placeholder="搜索姓名、用户名、邮箱"
+              value={searchDraft}
+              onChange={(e) => setSearchDraft(e.target.value)}
+            />
+          </div>
+          <select
+            className="select-field py-2 text-sm"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as typeof statusFilter)
+              setUserPage(1)
+            }}
+          >
+            <option value="">全部状态</option>
+            <option value="pending">待审批</option>
+            <option value="active">正常</option>
+            <option value="rejected">已停用</option>
+          </select>
+          <button type="submit" className="btn-ghost px-3 py-2 text-xs" disabled={usersLoading}>
+            <Search size={14} />
+            查询
+          </button>
+          {(userSearch || statusFilter) && (
+            <button type="button" className="btn-ghost px-3 py-2 text-xs" onClick={clearUserFilters}>
+              <FilterX size={14} />
+              清空
+            </button>
+          )}
+        </form>
+
         {loading ? (
           <div className="flex h-32 items-center justify-center">
             <Spinner />
           </div>
         ) : (
-          <div className="max-h-[42vh] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-slate-50 dark:bg-slate-800/80">
+          <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="max-h-[42vh] overflow-y-auto">
+              <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-800/80">
                 <tr className="text-left text-xs text-slate-400">
                   <th className="px-3 py-2 font-semibold">成员</th>
                   <th className="px-2 py-2 font-semibold">角色</th>
@@ -238,7 +344,24 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
+                {usersLoading && (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-8 text-center text-slate-400">
+                      <span className="inline-flex items-center gap-2">
+                        <Spinner />
+                        正在加载成员
+                      </span>
+                    </td>
+                  </tr>
+                )}
+                {!usersLoading && users.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-10 text-center text-sm text-slate-400">
+                      没有找到匹配的成员
+                    </td>
+                  </tr>
+                )}
+                {!usersLoading && users.map((u) => {
                   const sm = STATUS_META[u.status] ?? STATUS_META.active
                   const self = u.id === user?.id
                   return (
@@ -333,6 +456,32 @@ export default function SystemSettings({ onClose }: { onClose: () => void }) {
                 })}
               </tbody>
             </table>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+              <span className="mr-auto">
+                共 {userTotal} 人
+                {userTotal > 0 && ` · 当前 ${pageStart}-${pageEnd}`}
+              </span>
+              <button
+                className="btn-ghost px-2.5 py-1.5 text-xs"
+                disabled={usersLoading || userPage <= 1}
+                onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={14} />
+                上一页
+              </button>
+              <span className="rounded-lg bg-white px-2 py-1 font-semibold tabular-nums ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                {userPage} / {totalPages}
+              </span>
+              <button
+                className="btn-ghost px-2.5 py-1.5 text-xs"
+                disabled={usersLoading || userPage >= totalPages}
+                onClick={() => setUserPage((p) => Math.min(totalPages, p + 1))}
+              >
+                下一页
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         )}
       </Modal>

@@ -2,6 +2,7 @@ import type {
   AdminProjectDetail,
   AdminStats,
   AdminUser,
+  AdminUsersResponse,
   AppSettings,
   AuthResponse,
   Issue,
@@ -317,8 +318,18 @@ export const api = {
     return request<AdminProjectDetail>(`/api/stats/admin/project/${id}`)
   },
 
-  adminUsers() {
-    return request<AdminUser[]>('/api/admin/users')
+  adminUsers(query: {
+    page?: number
+    page_size?: number
+    search?: string
+    status?: 'active' | 'pending' | 'rejected' | ''
+  } = {}) {
+    const p = new URLSearchParams()
+    p.set('page', String(query.page ?? 1))
+    p.set('page_size', String(query.page_size ?? 20))
+    if (query.search?.trim()) p.set('search', query.search.trim())
+    if (query.status) p.set('status', query.status)
+    return request<AdminUsersResponse>(`/api/admin/users?${p.toString()}`)
   },
   createAdminUser(data: {
     username: string

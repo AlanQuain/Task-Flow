@@ -1,12 +1,13 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Search } from 'lucide-react'
 
 export interface SelectOption {
   value: string
@@ -16,6 +17,7 @@ export interface SelectOption {
   badge?: ReactNode
   muted?: boolean // 置灰（如已归档）
   hint?: string // 右侧小字
+  searchText?: string // 额外搜索文本，如用户名/邮箱
 }
 
 /** 统一美化下拉：portal 浮层防裁剪、颜色圆点、动画、暗色适配 */
@@ -28,6 +30,8 @@ export function FancySelect({
   minWidth = 150,
   align = 'left',
   disabled = false,
+  searchable = false,
+  searchPlaceholder = '搜索选项',
 }: {
   value: string
   onChange: (v: string) => void
@@ -37,16 +41,37 @@ export function FancySelect({
   minWidth?: number
   align?: 'left' | 'right'
   disabled?: boolean
+  searchable?: boolean
+  searchPlaceholder?: string
 }) {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const btnRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const selected = options.find((o) => o.value === value)
+  const visibleOptions = useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    if (!keyword) return options
+    return options.filter((o) =>
+      [o.label, o.hint, o.searchText]
+        .filter(Boolean)
+        .some((text) => String(text).toLowerCase().includes(keyword))
+    )
+  }, [options, query])
 
   useLayoutEffect(() => {
     if (open && btnRef.current) setRect(btnRef.current.getBoundingClientRect())
   }, [open])
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('')
+      return
+    }
+    if (searchable) requestAnimationFrame(() => searchRef.current?.focus())
+  }, [open, searchable])
 
   useEffect(() => {
     if (!open) return
@@ -110,41 +135,71 @@ export function FancySelect({
         createPortal(
           <div
             ref={panelRef}
-            className="fixed z-[70] max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-2xl animate-pop dark:border-slate-700 dark:bg-slate-900"
+            className="fixed z-[70] overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-2xl animate-pop dark:border-slate-700 dark:bg-slate-900"
             style={{ top: rect.bottom + 6, left, width: panelW }}
           >
-            {options.map((o) => {
-              const active = o.value === value
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(o.value)
-                    setOpen(false)
-                  }}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
-                    active
-                      ? 'bg-violet-500/10 font-semibold text-violet-600 dark:text-violet-300'
-                      : 'hover:bg-slate-100 dark:hover:bg-slate-800'
-                  } ${o.muted ? 'opacity-60' : ''}`}
-                >
-                  {o.dotClass && <span className={`h-2 w-2 shrink-0 rounded-full ${o.dotClass}`} />}
-                  {o.icon && <span className="shrink-0">{o.icon}</span>}
-                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                  {o.badge && <span className="shrink-0">{o.badge}</span>}
-                  {o.hint && (
-                    <span className="shrink-0 whitespace-nowrap text-[11px] text-slate-400">
-                      {o.hint}
-                    </span>
+            {searchable && (
+              <div className="sticky top-0 z-10 border-b border-slate-100 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="relative">
+                  <Search
+                    size={14}
+                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                  <input
+                    ref={searchRef}
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-8 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:ring-2 focus:ring-violet-500/25 dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-900"
+                    placeholder={searchPlaceholder}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-1 text-xs font-semibold text-slate-400 transition hover:text-violet-500"
+                      onClick={() => setQuery('')}
+                    >
+                      清空
+                    </button>
                   )}
-                  {active && !o.hint && <Check size={14} className="ml-auto shrink-0 text-violet-500" />}
-                </button>
-              )
-            })}
-            {options.length === 0 && (
-              <div className="px-2.5 py-3 text-center text-xs text-slate-400">暂无选项</div>
+                </div>
+              </div>
             )}
+            <div className="max-h-80 overflow-y-auto p-1">
+              {visibleOptions.map((o) => {
+                const active = o.value === value
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    onClick={() => {
+                      onChange(o.value)
+                      setOpen(false)
+                    }}
+                    className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition ${
+                      active
+                        ? 'bg-violet-500/10 font-semibold text-violet-600 dark:text-violet-300'
+                        : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                    } ${o.muted ? 'opacity-60' : ''}`}
+                  >
+                    {o.dotClass && <span className={`h-2 w-2 shrink-0 rounded-full ${o.dotClass}`} />}
+                    {o.icon && <span className="shrink-0">{o.icon}</span>}
+                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    {o.badge && <span className="shrink-0">{o.badge}</span>}
+                    {o.hint && (
+                      <span className="shrink-0 whitespace-nowrap text-[11px] text-slate-400">
+                        {o.hint}
+                      </span>
+                    )}
+                    {active && !o.hint && <Check size={14} className="ml-auto shrink-0 text-violet-500" />}
+                  </button>
+                )
+              })}
+              {visibleOptions.length === 0 && (
+                <div className="px-2.5 py-5 text-center text-xs text-slate-400">
+                  {query ? '没有匹配的选项' : '暂无选项'}
+                </div>
+              )}
+            </div>
           </div>,
           document.body
         )}

@@ -241,9 +241,15 @@ export default function IssueModal({
               onChange={(v) => setAssigneeId(v === '' ? null : Number(v))}
               className="w-full"
               minWidth={200}
+              searchable
+              searchPlaceholder="搜索负责人姓名或用户名"
               options={[
                 { value: '', label: '待认领' },
-                ...roleMembers.map((m) => ({ value: String(m.id), label: memberOptionLabel(m) })),
+                ...roleMembers.map((m) => ({
+                  value: String(m.id),
+                  label: memberOptionLabel(m),
+                  searchText: `${m.display_name} ${m.username}`,
+                })),
               ]}
             />
           </div>

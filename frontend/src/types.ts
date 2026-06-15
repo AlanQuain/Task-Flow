@@ -34,6 +34,14 @@ export interface AdminUser {
   created_at: string
 }
 
+export interface AdminUsersResponse {
+  items: AdminUser[]
+  total: number
+  page: number
+  page_size: number
+  pending_count: number
+}
+
 export interface RegisterResult {
   pending: boolean
   message: string

@@ -145,6 +145,8 @@ export default function TransferDialog({ issue, presetRole, mode = 'transfer', o
             className="w-full"
             minWidth={240}
             disabled={!toRole}
+            searchable
+            searchPlaceholder="搜索负责人姓名或用户名"
             options={[
               {
                 value: '',
@@ -155,6 +157,7 @@ export default function TransferDialog({ issue, presetRole, mode = 'transfer', o
               ...roleMembers.map((m) => ({
                 value: String(m.id),
                 label: memberOptionLabel(m),
+                searchText: `${m.display_name} ${m.username}`,
                 icon: (
                   <span className="flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br from-violet-500 to-sky-500 text-[10px] font-bold text-white">
                     {memberOptionLabel(m).slice(0, 1)}

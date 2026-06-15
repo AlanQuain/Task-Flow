@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
@@ -42,15 +43,47 @@ def update_settings(
     return schemas.SettingsOut(require_approval=s.require_approval)
 
 
-@router.get("/users", response_model=list[schemas.AdminUserOut])
+@router.get("/users", response_model=schemas.AdminUsersPage)
 def list_users(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=5, le=100),
+    search: str = Query("", max_length=100),
+    status: str = Query(""),
     _: models.User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    # 待审批在前，其余按创建时间倒序
-    users = db.query(models.User).all()
-    users.sort(key=lambda u: (u.status != "pending", -u.id))
-    return users
+    if status and status not in {"active", "pending", "rejected"}:
+        raise HTTPException(status_code=400, detail="无效的账号状态")
+
+    q = db.query(models.User)
+    keyword = search.strip()
+    if keyword:
+        like = f"%{keyword}%"
+        q = q.filter(
+            or_(
+                models.User.username.ilike(like),
+                models.User.email.ilike(like),
+                models.User.display_name.ilike(like),
+            )
+        )
+    if status:
+        q = q.filter(models.User.status == status)
+
+    total = q.count()
+    pending_count = db.query(models.User).filter(models.User.status == "pending").count()
+    users = (
+        q.order_by(models.User.status != "pending", models.User.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+    return schemas.AdminUsersPage(
+        items=users,
+        total=total,
+        page=page,
+        page_size=page_size,
+        pending_count=pending_count,
+    )
 
 
 def _get_user(db: Session, user_id: int) -> models.User:
