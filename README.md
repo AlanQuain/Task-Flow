@@ -1,5 +1,7 @@
 # ⚡ TaskFlow · 部门议题流转看板
 
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 一个面向**部门协作**的议题流转系统（GitLab Issue 式工作流）：议题在产品 → UI → 前端/后端/算法 → 测试之间流转，每个角色聚焦自己的队列，交接有说明、进展有提醒、全程可追溯。
 
 ## 技术栈
@@ -334,6 +336,8 @@ TaskFlow/
 │   │   │   └── board/               # TeamBoard / RoleColumn / IssueCard
 │   │   └── pages/               # Login / TeamBoard / MyTasks / Dashboard
 │   └── smoke.cjs                # 双账号浏览器协作冒烟测试（19 项断言）
+├── LICENSE                      # Apache License 2.0 协议全文
+├── NOTICE                       # 版权与署名声明
 ├── start-backend.ps1 / .bat
 └── start-frontend.ps1 / .bat
 ```
@@ -384,3 +388,34 @@ TaskFlow/
 - **待认领策略**：待认领议题在卡片、列头、页面横幅三个层级强提醒，并提供一键认领，缩短议题在队列里的滞留时间
 - **拖拽语义**：同列拖拽 = 调整优先顺序（持久化 position）；拖到其他角色列/细条 = 触发流转对话框；筛选生效时暂停拖拽
 - **实时性**：通知 12s 轮询 + 看板 15s 轮询 + 收到提醒立即刷新；浏览器标题同步未读数
+
+## 开源协议
+
+本项目采用 **Apache License 2.0** 开源协议发布，全文见 [LICENSE](LICENSE)，署名信息见 [NOTICE](NOTICE)。
+
+```
+Copyright 2026 AlanQuain
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+简单说明这份协议对你和别人的意义：
+
+- **可以用**：个人或企业都可以免费使用、修改、商用、闭源分发，不需要付费，也不需要公开自己改动的源码（这点和 GPL 不同）
+- **必须做**：分发时保留 LICENSE 与 NOTICE、在改过的文件里注明「已修改」、并附带一份协议副本
+- **专利授权**：贡献者会一并授予专利许可，对使用者更友好，这是 Apache 2.0 相对 MIT 的主要优势
+- **不提供担保**：软件按「现状」提供，作者不承担使用导致的损失责任
+- **商标除外**：协议不授予 TaskFlow 名称与商标的使用权
+
+如果你希望更宽松（只要求保留版权声明），可以换成 MIT；如果希望衍生作品也必须开源，则应选择 GPL-3.0。当前 Apache 2.0 是商业友好度与企业合规接受度最高的选择之一。
+

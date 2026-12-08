@@ -2,6 +2,7 @@
 name = "taskflow-client"
 version = "2.0.0"
 description = "TaskFlow desktop client"
+license = "Apache-2.0"
 authors = ["TaskFlow"]
 edition = "2021"
 rust-version = "1.77"
