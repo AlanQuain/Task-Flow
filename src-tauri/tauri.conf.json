@@ -29,6 +29,7 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
+    "licenseFile": "../LICENSE",
     "shortDescription": "TaskFlow team issue workflow client",
     "longDescription": "TaskFlow is a desktop client for the team issue workflow board.",
     "icon": [
